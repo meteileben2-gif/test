@@ -1,0 +1,11 @@
+{
+  "name": "hello-neighbor-render-v8",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node proxy.js"
+  },
+  "dependencies": {
+    "http-proxy": "1.18.1"
+  }
+}

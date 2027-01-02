@@ -30,6 +30,7 @@ jobs:
         run: |
           set -u
           mkdir -p work
+          : > work/import-report.txt
           SOURCE=""
           echo "Attempt 1: gofile FULL-READY (70ZYRhKh)"
           python3 - <<'PY' > work/gofile-url.txt 2> work/gofile.log || true
@@ -92,34 +93,45 @@ jobs:
           for u in seen[:5]:
               print(u)
           PY
-          cat work/gofile.log || true
+          { echo "--- gofile.log ---"; cat work/gofile.log 2>/dev/null; echo "--- gofile-url candidates ---"; cat work/gofile-url.txt 2>/dev/null; } >> work/import-report.txt || true
           URL=$(head -n 1 work/gofile-url.txt 2>/dev/null || true)
+          echo "chosen gofile URL: $URL" >> work/import-report.txt
           if [ -n "$URL" ]; then
             echo "Trying gofile direct link..."
-            if curl -L --fail -o work/project.zip "$URL"; then SOURCE=gofile; fi
+            if curl -sS -L --fail -o work/project.zip "$URL" >> work/import-report.txt 2>&1; then SOURCE=gofile; else echo "gofile curl failed rc=$?" >> work/import-report.txt; fi
           fi
           if [ "$SOURCE" = "gofile" ]; then
             MD5=$(md5sum work/project.zip | awk '{print $1}')
-            echo "gofile md5=$MD5 expected=bb2b7e1caaf0bcbc78f5074b346c3908"
+            echo "gofile md5=$MD5 expected=bb2b7e1caaf0bcbc78f5074b346c3908" >> work/import-report.txt
             if [ "$MD5" != "bb2b7e1caaf0bcbc78f5074b346c3908" ]; then
-              echo "MD5 mismatch - discarding gofile download"
+              echo "MD5 mismatch - discarding gofile download" >> work/import-report.txt
               rm -f work/project.zip
               SOURCE=""
             fi
           fi
           if [ -z "$SOURCE" ]; then
             echo "Attempt 2: Google Drive Granny-Coop-MP.zip (public link, older base)"
-            pip install -q gdown
-            if gdown --id 1U944mqJGSKOtT6NoFcOYr2U4j_91ESca -O work/project.zip; then SOURCE=drive; fi
+            python3 -m pip install --break-system-packages -q gdown >> work/import-report.txt 2>&1 || pip install --break-system-packages -q gdown >> work/import-report.txt 2>&1 || true
+            command -v gdown >> work/import-report.txt 2>&1 || echo "gdown NOT installed" >> work/import-report.txt
+            if gdown --id 1U944mqJGSKOtT6NoFcOYr2U4j_91ESca -O work/project.zip >> work/import-report.txt 2>&1; then SOURCE=drive; else echo "gdown failed rc=$?" >> work/import-report.txt; fi
           fi
-          if [ -z "$SOURCE" ]; then echo "ALL DOWNLOADS FAILED"; exit 1; fi
+          if [ -z "$SOURCE" ]; then
+            echo "Attempt 3: curl Drive uc export download"
+            if curl -sS -L --fail -o work/project.zip "https://drive.google.com/uc?export=download&id=1U944mqJGSKOtT6NoFcOYr2U4j_91ESca&confirm=t" >> work/import-report.txt 2>&1; then
+              ls -lh work/project.zip >> work/import-report.txt 2>&1 || true
+              file work/project.zip >> work/import-report.txt 2>&1 || true
+              if unzip -t -q work/project.zip >/dev/null 2>&1; then SOURCE=drive; else echo "curl drive file is not a valid zip" >> work/import-report.txt; rm -f work/project.zip; fi
+            else
+              echo "curl drive failed rc=$?" >> work/import-report.txt
+            fi
+          fi
+          if [ -z "$SOURCE" ]; then echo "ALL DOWNLOADS FAILED" | tee -a work/import-report.txt; exit 1; fi
           echo "SOURCE=$SOURCE" >> "$GITHUB_ENV"
-          ls -lh work/project.zip
-          md5sum work/project.zip
-          file work/project.zip
-          unzip -t -q work/project.zip | tail -n 2
-          echo "source=$SOURCE" > work/import-report.txt
-          md5sum work/project.zip >> work/import-report.txt
+          echo "source=$SOURCE" >> work/import-report.txt
+          ls -lh work/project.zip >> work/import-report.txt 2>&1
+          md5sum work/project.zip >> work/import-report.txt 2>&1
+          file work/project.zip >> work/import-report.txt 2>&1
+          unzip -t -q work/project.zip >> work/import-report.txt 2>&1 | tail -n 2
 
       - name: Extract, verify, apply overlays
         run: |
@@ -139,6 +151,7 @@ jobs:
           echo "PROJECT_ROOT=$ROOT" >> "$GITHUB_ENV"
           if [ "$SOURCE" = "drive" ]; then
             echo "Applying FIXPACK-v5 (Drive base predates it)"
+            command -v gdown >/dev/null 2>&1 || python3 -m pip install --break-system-packages -q gdown || true
             gdown --id 1dNV7I8rSvC0xRSQh4Qvyawp8JRTuDOTd -O work/fixpack-v5.zip
             unzip -o -q work/fixpack-v5.zip -d "$ROOT"
             cp "$ROOT/manifest-2022.3.json" "$ROOT/Packages/manifest.json"
@@ -173,6 +186,28 @@ jobs:
           git status --short | head -n 30
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Add GrannyMP Unity project (one-time import) [skip ci]" || echo "nothing to commit"
           git push origin HEAD:main
+
+      - name: Push diagnostics to repo (always)
+        if: always()
+        run: |
+          set -u
+          mkdir -p work
+          {
+            echo "attempt: $(date -u +%FT%TZ) run=${GITHUB_RUN_ID}"
+            echo "--- import-report.txt ---"
+            cat work/import-report.txt 2>/dev/null || echo "(none)"
+            echo "--- gofile.log ---"
+            cat work/gofile.log 2>/dev/null || echo "(none)"
+            echo "--- work dir ---"
+            ls -lh work 2>/dev/null || true
+          } > import-diagnostics.txt
+          git add import-diagnostics.txt
+          if git diff --cached --quiet; then
+            echo "no diagnostics change"
+          else
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "import diagnostics"
+            git push origin HEAD:main
+          fi
 
       - name: Upload import report
         if: always()

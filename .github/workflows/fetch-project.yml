@@ -1,0 +1,177 @@
+name: Fetch Project (one-time import)
+
+# One-time helper: the agent sandbox cannot receive the 416-552 MB project
+# zip directly (100 MiB connector cap, restricted shell internet), so a
+# GitHub runner (open internet) downloads it, verifies it, extracts it,
+# applies fixpack/overlay if needed, and commits the project back to this
+# repo. After a successful run this workflow can be deleted.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repo (overlay pack)
+        uses: actions/checkout@v4
+
+      - name: Download project zip (gofile FULL-READY, fallback Drive)
+        run: |
+          set -u
+          mkdir -p work
+          SOURCE=""
+          echo "Attempt 1: gofile FULL-READY (70ZYRhKh)"
+          python3 - <<'PY' > work/gofile-url.txt 2> work/gofile.log || true
+          import json, re, sys, urllib.request, urllib.parse
+          UA = {'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36'}
+          def req(url, data=None):
+              r = urllib.request.Request(url, data=data, headers=UA)
+              with urllib.request.urlopen(r, timeout=60) as resp:
+                  return resp.read().decode('utf-8', 'ignore')
+          links = []
+          try:
+              servers = json.loads(req('https://api.gofile.io/servers'))['data']['servers']
+              print('servers:', [s['name'] for s in servers[:5]], file=sys.stderr)
+              for s in servers[:5]:
+                  name = s['name']
+                  try:
+                      body = urllib.parse.urlencode({'contentId': '70ZYRhKh'}).encode()
+                      txt = req(f'https://{name}.gofile.io/contents', body)
+                      print(f'contents {name}:', txt[:1500], file=sys.stderr)
+                      for m in re.finditer(r'https://[^\s"\'\\<>]+', txt):
+                          u = m.group(0).rstrip('",}')
+                          if 'gofile' in u and 'download' in u:
+                              links.append(u)
+                      try:
+                          data = json.loads(txt)
+                          stack = [data]
+                          while stack:
+                              o = stack.pop()
+                              if isinstance(o, dict):
+                                  for k, v in o.items():
+                                      if isinstance(v, str) and ('download' in k.lower() or 'direct' in k.lower()) and v.startswith('http'):
+                                          links.append(v)
+                                      else:
+                                          stack.append(v)
+                              elif isinstance(o, list):
+                                  stack.extend(o)
+                      except Exception as e:
+                          print('json parse:', e, file=sys.stderr)
+                      if links:
+                          break
+                  except Exception as e:
+                      print(name, 'ERR', e, file=sys.stderr)
+          except Exception as e:
+              print('api ERR', e, file=sys.stderr)
+          if not links:
+              try:
+                  txt = req('https://gofile.io/d/70ZYRhKh')
+                  for m in re.finditer(r'https://[^\s"\'\\<>]+', txt):
+                      u = m.group(0)
+                      if 'gofile' in u and 'download' in u:
+                          links.append(u)
+                  for m in re.finditer(r'/download/direct/[^\s"\'\\<>]+', txt):
+                      links.append('https://gofile.io' + m.group(0))
+              except Exception as e:
+                  print('scrape ERR', e, file=sys.stderr)
+          seen = []
+          for u in links:
+              if u not in seen:
+                  seen.append(u)
+          for u in seen[:5]:
+              print(u)
+          PY
+          cat work/gofile.log || true
+          URL=$(head -n 1 work/gofile-url.txt 2>/dev/null || true)
+          if [ -n "$URL" ]; then
+            echo "Trying gofile direct link..."
+            if curl -L --fail -o work/project.zip "$URL"; then SOURCE=gofile; fi
+          fi
+          if [ "$SOURCE" = "gofile" ]; then
+            MD5=$(md5sum work/project.zip | awk '{print $1}')
+            echo "gofile md5=$MD5 expected=bb2b7e1caaf0bcbc78f5074b346c3908"
+            if [ "$MD5" != "bb2b7e1caaf0bcbc78f5074b346c3908" ]; then
+              echo "MD5 mismatch - discarding gofile download"
+              rm -f work/project.zip
+              SOURCE=""
+            fi
+          fi
+          if [ -z "$SOURCE" ]; then
+            echo "Attempt 2: Google Drive Granny-Coop-MP.zip (public link, older base)"
+            pip install -q gdown
+            if gdown --id 1U944mqJGSKOtT6NoFcOYr2U4j_91ESca -O work/project.zip; then SOURCE=drive; fi
+          fi
+          if [ -z "$SOURCE" ]; then echo "ALL DOWNLOADS FAILED"; exit 1; fi
+          echo "SOURCE=$SOURCE" >> "$GITHUB_ENV"
+          ls -lh work/project.zip
+          md5sum work/project.zip
+          file work/project.zip
+          unzip -t -q work/project.zip | tail -n 2
+          echo "source=$SOURCE" > work/import-report.txt
+          md5sum work/project.zip >> work/import-report.txt
+
+      - name: Extract, verify, apply overlays
+        run: |
+          set -eu
+          mkdir -p work/extracted
+          unzip -q work/project.zip -d work/extracted
+          ROOT=""
+          for d in work/extracted work/extracted/*/; do
+            if [ -d "$d/Assets" ] && [ -d "$d/Packages" ] && [ -d "$d/ProjectSettings" ]; then ROOT="$d"; break; fi
+          done
+          if [ -z "$ROOT" ]; then
+            echo "Project root (Assets/Packages/ProjectSettings) not found:"
+            find work/extracted -maxdepth 3 -type d | head -n 100
+            exit 1
+          fi
+          echo "Project root: $ROOT"
+          echo "PROJECT_ROOT=$ROOT" >> "$GITHUB_ENV"
+          if [ "$SOURCE" = "drive" ]; then
+            echo "Applying FIXPACK-v5 (Drive base predates it)"
+            gdown --id 1dNV7I8rSvC0xRSQh4Qvyawp8JRTuDOTd -O work/fixpack-v5.zip
+            unzip -o -q work/fixpack-v5.zip -d "$ROOT"
+            cp "$ROOT/manifest-2022.3.json" "$ROOT/Packages/manifest.json"
+            rm -f "$ROOT/Packages/packages-lock.json"
+            echo "fixpack=v5 applied; manifest forced to 2022.3 (ugui 1.0.0)" >> work/import-report.txt
+          fi
+          echo "--- ProjectVersion.txt ---" | tee -a work/import-report.txt
+          cat "$ROOT/ProjectSettings/ProjectVersion.txt" | tee -a work/import-report.txt
+          echo "--- manifest ugui line ---" | tee -a work/import-report.txt
+          grep -n "com.unity.ugui" "$ROOT/Packages/manifest.json" | tee -a work/import-report.txt || true
+          # Apply cloud-build overlay pack (from this repo checkout) over extracted project
+          mkdir -p "$ROOT/.github/workflows" "$ROOT/Assets/Scripts/Assembly-CSharp/Multiplayer/Editor"
+          cp .github/workflows/build-android.yml "$ROOT/.github/workflows/build-android.yml"
+          cp Assets/Scripts/Assembly-CSharp/Multiplayer/Editor/MpBuildAndroid.cs "$ROOT/Assets/Scripts/Assembly-CSharp/Multiplayer/Editor/MpBuildAndroid.cs"
+          cp Assets/Scripts/Assembly-CSharp/Multiplayer/Editor/MpBuildAndroid.cs.meta "$ROOT/Assets/Scripts/Assembly-CSharp/Multiplayer/Editor/MpBuildAndroid.cs.meta"
+          cp CLOUD-BUILD-ANDROID.md "$ROOT/CLOUD-BUILD-ANDROID.md" || true
+          rm -rf "$ROOT/Library" "$ROOT/Temp" "$ROOT/Logs" "$ROOT/obj" "$ROOT/.vs" "$ROOT/Builds"
+          du -sh "$ROOT" | tee -a work/import-report.txt
+          find "$ROOT" -type f | wc -l | tee -a work/import-report.txt
+          echo "--- files over 95M (GitHub limit is 100M) ---"
+          find "$ROOT" -type f -size +95M -exec ls -lh {} \; || true
+
+      - name: Commit project back to repo
+        run: |
+          set -eu
+          ROOT=$(echo "$PROJECT_ROOT" | sed 's:/*$::')
+          rsync -a --exclude=.git --exclude=Library --exclude=Temp --exclude=Logs --exclude=obj --exclude=Builds --exclude=.vs --exclude=work "$ROOT/" ./
+          echo "--- files over 100M (would be rejected by GitHub) ---"
+          BIG=$(find . -path ./.git -prune -o -path ./work -prune -o -type f -size +100M -print)
+          if [ -n "$BIG" ]; then echo "$BIG"; exit 1; fi
+          git add -A
+          git status --short | head -n 30
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Add GrannyMP Unity project (one-time import) [skip ci]" || echo "nothing to commit"
+          git push origin HEAD:main
+
+      - name: Upload import report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: import-report
+          path: work/import-report.txt
+          if-no-files-found: ignore

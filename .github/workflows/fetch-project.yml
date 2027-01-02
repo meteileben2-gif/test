@@ -76,6 +76,17 @@ jobs:
           except Exception as e:
               print('api ERR', e, file=sys.stderr)
           if not links:
+              for url in ['https://api.gofile.io/contents/70ZYRhKh']:
+                  try:
+                      txt = req(url)
+                      print(f'GET {url}:', txt[:1500], file=sys.stderr)
+                      for m in re.finditer(r"https://[^\s\"<>]+", txt):
+                          u = m.group(0).rstrip('",}')
+                          if 'gofile' in u and 'download' in u:
+                              links.append(u)
+                  except Exception as e:
+                      print(url, 'ERR', e, file=sys.stderr)
+          if not links:
               try:
                   txt = req('https://gofile.io/d/70ZYRhKh')
                   for m in re.finditer(r'https://[^\s"\'\\<>]+', txt):
@@ -113,7 +124,7 @@ jobs:
             echo "Attempt 2: Google Drive Granny-Coop-MP.zip (public link, older base)"
             python3 -m pip install --break-system-packages -q gdown >> work/import-report.txt 2>&1 || pip install --break-system-packages -q gdown >> work/import-report.txt 2>&1 || true
             command -v gdown >> work/import-report.txt 2>&1 || echo "gdown NOT installed" >> work/import-report.txt
-            if gdown --id 1U944mqJGSKOtT6NoFcOYr2U4j_91ESca -O work/project.zip >> work/import-report.txt 2>&1; then SOURCE=drive; else echo "gdown failed rc=$?" >> work/import-report.txt; fi
+            if gdown 1U944mqJGSKOtT6NoFcOYr2U4j_91ESca -O work/project.zip >> work/import-report.txt 2>&1; then SOURCE=drive; else echo "gdown failed rc=$?" >> work/import-report.txt; fi
           fi
           if [ -z "$SOURCE" ]; then
             echo "Attempt 3: curl Drive uc export download"
@@ -152,7 +163,7 @@ jobs:
           if [ "$SOURCE" = "drive" ]; then
             echo "Applying FIXPACK-v5 (Drive base predates it)"
             command -v gdown >/dev/null 2>&1 || python3 -m pip install --break-system-packages -q gdown || true
-            gdown --id 1dNV7I8rSvC0xRSQh4Qvyawp8JRTuDOTd -O work/fixpack-v5.zip
+            gdown 1dNV7I8rSvC0xRSQh4Qvyawp8JRTuDOTd -O work/fixpack-v5.zip
             unzip -o -q work/fixpack-v5.zip -d "$ROOT"
             cp "$ROOT/manifest-2022.3.json" "$ROOT/Packages/manifest.json"
             rm -f "$ROOT/Packages/packages-lock.json"

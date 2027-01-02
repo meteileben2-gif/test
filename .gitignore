@@ -1,0 +1,17 @@
+# Unity generated folders (never commit)
+Library/
+Temp/
+Logs/
+obj/
+Builds/
+.vs/
+UserSettings/
+MemoryCaptures/
+Recordings/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.user
+*.userprefs
+.DS_Store

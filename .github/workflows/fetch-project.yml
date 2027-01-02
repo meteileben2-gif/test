@@ -183,7 +183,7 @@ jobs:
           du -sh "$ROOT" | tee -a work/import-report.txt
           find "$ROOT" -type f | wc -l | tee -a work/import-report.txt
           echo "--- files over 95M (GitHub limit is 100M) ---"
-          find "$ROOT" -type f -size +95M -exec ls -lh {} \; || true
+          find "$ROOT" -type f -size +95M -exec ls -lh {} \; | tee -a work/import-report.txt || true
 
       - name: Commit project back to repo
         run: |
@@ -193,6 +193,7 @@ jobs:
           echo "--- files over 100M (would be rejected by GitHub) ---"
           BIG=$(find . -path ./.git -prune -o -path ./work -prune -o -type f -size +100M -print)
           if [ -n "$BIG" ]; then echo "$BIG"; exit 1; fi
+          printf '\nwork/\n' >> .gitignore
           git add -A
           git status --short | head -n 30
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Add GrannyMP Unity project (one-time import) [skip ci]" || echo "nothing to commit"
@@ -212,6 +213,7 @@ jobs:
             echo "--- work dir ---"
             ls -lh work 2>/dev/null || true
           } > import-diagnostics.txt
+          git reset -q || true
           git add import-diagnostics.txt
           if git diff --cached --quiet; then
             echo "no diagnostics change"

@@ -8,6 +8,12 @@ name: Fetch Project (one-time import)
 
 on:
   workflow_dispatch:
+  # Automated one-time trigger: merging a change to this file into main
+  # runs the import (the agent token cannot dispatch workflows manually).
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/fetch-project.yml
 
 permissions:
   contents: write

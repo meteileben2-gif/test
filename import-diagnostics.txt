@@ -1,34 +1,38 @@
-attempt: 2027-01-02T17:35:25Z run=53332877580
+attempt: 2027-01-02T17:41:12Z run=53333446172
 --- import-report.txt ---
 --- gofile.log ---
-servers: ['cold7', 'cold8', 'cold-na-phx-8', 'cold-na-phx-4']
-cold7 ERR HTTP Error 404: Not Found
-cold8 ERR HTTP Error 404: Not Found
-cold-na-phx-8 ERR HTTP Error 404: Not Found
-cold-na-phx-4 ERR HTTP Error 404: Not Found
+servers: ['cold-eu-par-2']
+cold-eu-par-2 ERR HTTP Error 404: Not Found
+https://api.gofile.io/contents/70ZYRhKh ERR HTTP Error 401: Unauthorized
 --- gofile-url candidates ---
 chosen gofile URL: 
 /home/runner/.local/bin/gdown
-usage: gdown [-h] [-V] [-O OUTPUT] [-q] [--proxy PROXY] [--speed SPEED]
-             [--cookies FILE] [--cookies-from-browser BROWSER] [--no-cookies]
-             [--no-check-certificate] [--continue] [--clobber] [--retries N]
-             [--folder] [--json] [--format FORMAT] [--user-agent USER_AGENT]
-             [--timeout SECONDS]
-             url_or_id
-gdown: error: unrecognized arguments: --id
-gdown failed rc=2
--rw-r--r-- 1 runner runner 2.5K Jan  2 17:35 work/project.zip
-work/project.zip: HTML document, ASCII text, with very long lines (2466), with no line terminators
-curl drive file is not a valid zip
-ALL DOWNLOADS FAILED
+Downloading...
+From (original): https://drive.google.com/uc?id=1U944mqJGSKOtT6NoFcOYr2U4j_91ESca
+From (redirected): https://drive.usercontent.google.com/download?id=1U944mqJGSKOtT6NoFcOYr2U4j_91ESca&confirm=t&uuid=2a450dfb-7af4-4165-b059-ca71e449e3a4
+To: /home/runner/work/test/test/work/project.zip
+  0%|          | 0.00/553M [00:00<?, ?B/s]  1%|          | 4.72M/553M [00:00<00:14, 38.6MB/s]  3%|▎         | 16.3M/553M [00:00<00:06, 79.6MB/s]  5%|▍         | 25.2M/553M [00:00<00:07, 74.2MB/s]  7%|▋         | 36.2M/553M [00:00<00:05, 86.7MB/s]  8%|▊         | 45.6M/553M [00:00<00:05, 87.0MB/s] 10%|▉         | 54.5M/553M [00:00<00:05, 85.9MB/s] 12%|█▏        | 64.0M/553M [00:00<00:05, 86.0MB/s] 13%|█▎        | 72.9M/553M [00:00<00:05, 86.4MB/s] 15%|█▍        | 82.3M/553M [00:01<00:05, 80.0MB/s] 16%|█▋        | 90.7M/553M [00:01<00:05, 80.5MB/s] 18%|█▊        | 99.6M/553M [00:01<00:05, 82.7MB/s] 20%|██        | 111M/553M [00:01<00:05, 88.0MB/s]  22%|██▏       | 120M/553M [00:01<00:04, 88.9MB/s] 24%|██▎       | 130M/553M [00:01<00:04, 91.6MB/s] 25%|██▌       | 139M/553M [00:01<00:04, 92.3MB/s] 27%|██▋       | 149M/553M [00:01<00:04, 83.6MB/s] 30%|██▉       | 165M/553M [00:01<00:03, 104MB/s]  32%|███▏      | 176M/553M [00:02<00:04, 91.3MB/s] 34%|███▍      | 188M/553M [00:02<00:03, 98.6MB/s] 36%|███▌      | 200M/553M [00:02<00:03, 104MB/s]  38%|███▊      | 212M/553M [00:02<00:03, 108MB/s] 41%|████      | 224M/553M [00:02<00:03, 109MB/s] 43%|████▎     | 236M/553M [00:02<00:03, 99.8MB/s] 45%|████▌     | 250M/553M [00:02<00:02, 108MB/s]  47%|████▋     | 261M/553M [00:02<00:03, 97.0MB/s] 50%|████▉     | 274M/553M [00:02<00:02, 100MB/s]  51%|█████▏    | 284M/553M [00:03<00:02, 97.3MB/s] 53%|█████▎    | 295M/553M [00:03<00:02, 92.4MB/s] 55%|█████▌    | 305M/553M [00:03<00:02, 83.5MB/s] 57%|█████▋    | 318M/553M [00:03<00:02, 93.0MB/s] 59%|█████▉    | 328M/553M [00:03<00:02, 84.0MB/s] 61%|██████▏   | 340M/553M [00:03<00:02, 91.7MB/s] 63%|██████▎   | 350M/553M [00:03<00:02, 79.5MB/s] 66%|██████▌   | 364M/553M [00:03<00:01, 95.2MB/s] 68%|██████▊   | 375M/553M [00:04<00:01, 95.2MB/s] 70%|██████▉   | 385M/553M [00:04<00:01, 89.3MB/s] 72%|███████▏  | 398M/553M [00:04<00:01, 94.3MB/s] 74%|███████▍  | 409M/553M [00:04<00:01, 98.1MB/s] 76%|███████▌  | 419M/553M [00:04<00:01, 97.4MB/s] 78%|███████▊  | 430M/553M [00:04<00:01, 96.6MB/s] 80%|███████▉  | 440M/553M [00:04<00:01, 90.0MB/s] 82%|████████▏ | 452M/553M [00:04<00:01, 95.4MB/s] 84%|████████▎ | 462M/553M [00:05<00:00, 96.2MB/s] 85%|████████▌ | 472M/553M [00:05<00:00, 87.2MB/s] 87%|████████▋ | 483M/553M [00:05<00:00, 92.8MB/s] 89%|████████▉ | 493M/553M [00:05<00:00, 91.1MB/s] 91%|█████████ | 503M/553M [00:05<00:00, 89.1MB/s] 93%|█████████▎| 513M/553M [00:05<00:00, 90.8MB/s] 94%|█████████▍| 522M/553M [00:05<00:00, 84.8MB/s] 97%|█████████▋| 536M/553M [00:05<00:00, 97.9MB/s]100%|█████████▉| 553M/553M [00:05<00:00, 112MB/s] 100%|██████████| 553M/553M [00:05<00:00, 93.0MB/s]
+source=drive
+-rw------- 1 runner runner 528M Jan  2 14:50 work/project.zip
+4decc00fdbc424ccb1377ad59eb461d4  work/project.zip
+work/project.zip: Zip archive data, at least v2.0 to extract, compression method=store
+No errors detected in compressed data of work/project.zip.
+fixpack=v5 applied; manifest forced to 2022.3 (ugui 1.0.0)
+--- ProjectVersion.txt ---
+m_EditorVersion: 2022.3.22f1
+--- manifest ugui line ---
+25:    "com.unity.ugui": "1.0.0"
+540M	work/extracted/Granny-Coop-MP/
+4487
 --- gofile.log ---
-servers: ['cold7', 'cold8', 'cold-na-phx-8', 'cold-na-phx-4']
-cold7 ERR HTTP Error 404: Not Found
-cold8 ERR HTTP Error 404: Not Found
-cold-na-phx-8 ERR HTTP Error 404: Not Found
-cold-na-phx-4 ERR HTTP Error 404: Not Found
+servers: ['cold-eu-par-2']
+cold-eu-par-2 ERR HTTP Error 404: Not Found
+https://api.gofile.io/contents/70ZYRhKh ERR HTTP Error 401: Unauthorized
 --- work dir ---
-total 8.0K
--rw-r--r-- 1 runner runner   0 Jan  2 17:35 gofile-url.txt
--rw-r--r-- 1 runner runner 222 Jan  2 17:35 gofile.log
--rw-r--r-- 1 runner runner 959 Jan  2 17:35 import-report.txt
+total 528M
+drwxr-xr-x 3 runner runner 4.0K Jan  2 17:40 extracted
+-rw------- 1 runner runner  31K Jan  2 16:58 fixpack-v5.zip
+-rw-r--r-- 1 runner runner    0 Jan  2 17:40 gofile-url.txt
+-rw-r--r-- 1 runner runner  144 Jan  2 17:40 gofile.log
+-rw-r--r-- 1 runner runner 4.2K Jan  2 17:40 import-report.txt
+-rw------- 1 runner runner 528M Jan  2 14:50 project.zip

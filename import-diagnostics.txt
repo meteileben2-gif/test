@@ -1,0 +1,34 @@
+attempt: 2027-01-02T17:35:25Z run=53332877580
+--- import-report.txt ---
+--- gofile.log ---
+servers: ['cold7', 'cold8', 'cold-na-phx-8', 'cold-na-phx-4']
+cold7 ERR HTTP Error 404: Not Found
+cold8 ERR HTTP Error 404: Not Found
+cold-na-phx-8 ERR HTTP Error 404: Not Found
+cold-na-phx-4 ERR HTTP Error 404: Not Found
+--- gofile-url candidates ---
+chosen gofile URL: 
+/home/runner/.local/bin/gdown
+usage: gdown [-h] [-V] [-O OUTPUT] [-q] [--proxy PROXY] [--speed SPEED]
+             [--cookies FILE] [--cookies-from-browser BROWSER] [--no-cookies]
+             [--no-check-certificate] [--continue] [--clobber] [--retries N]
+             [--folder] [--json] [--format FORMAT] [--user-agent USER_AGENT]
+             [--timeout SECONDS]
+             url_or_id
+gdown: error: unrecognized arguments: --id
+gdown failed rc=2
+-rw-r--r-- 1 runner runner 2.5K Jan  2 17:35 work/project.zip
+work/project.zip: HTML document, ASCII text, with very long lines (2466), with no line terminators
+curl drive file is not a valid zip
+ALL DOWNLOADS FAILED
+--- gofile.log ---
+servers: ['cold7', 'cold8', 'cold-na-phx-8', 'cold-na-phx-4']
+cold7 ERR HTTP Error 404: Not Found
+cold8 ERR HTTP Error 404: Not Found
+cold-na-phx-8 ERR HTTP Error 404: Not Found
+cold-na-phx-4 ERR HTTP Error 404: Not Found
+--- work dir ---
+total 8.0K
+-rw-r--r-- 1 runner runner   0 Jan  2 17:35 gofile-url.txt
+-rw-r--r-- 1 runner runner 222 Jan  2 17:35 gofile.log
+-rw-r--r-- 1 runner runner 959 Jan  2 17:35 import-report.txt
